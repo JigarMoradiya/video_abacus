@@ -381,6 +381,23 @@ export const THUMBS: Record<string, ThumbSpec> = {
     band: "#E85A3C",
     buddies: { cast: ["little", "middle", "big"], props: { little: "binoculars" } },
   },
+  e16: {
+    ep: 16,
+    // THE FAMILY, TAKING AWAY: the mirror of E15. The lesson's own first example, 11 − 6 (the big friend alone cannot take it).
+    hook: "The Family Trick!",
+    subtitle: "11 − 6 = ?",
+    sub: "taking away",
+    formula: "−6 = −1 +5 −10",
+    formulaTitle: "FAMILY",
+    subtitleInk: "#4A1F2A",
+    world: "canyonA",
+    palette: BB_RIGS.canyon,
+    rods: [1, 1, 0, 0, 0],
+    rodCount: 5,
+    ink: "#FFF6E0",
+    band: "#7A3A2A",
+    buddies: { cast: ["little", "middle", "big"], props: { little: "binoculars" } },
+  },
 };
 
 /**
@@ -934,3 +951,5 @@ export const ThumbE14: React.FC = () => <Thumbnail spec={THUMBS.e14} />;
 export const ThumbE14V: React.FC = () => <Thumbnail spec={THUMBS.e14} portrait />;
 export const ThumbE15: React.FC = () => <Thumbnail spec={THUMBS.e15} />;
 export const ThumbE15V: React.FC = () => <Thumbnail spec={THUMBS.e15} portrait />;
+export const ThumbE16: React.FC = () => <Thumbnail spec={THUMBS.e16} />;
+export const ThumbE16V: React.FC = () => <Thumbnail spec={THUMBS.e16} portrait />;

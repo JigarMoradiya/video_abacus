@@ -31,6 +31,7 @@ const EPISODES = [
   { n: 13, dir: "e13_big_friend_taking_away", frame: 128, files: ["e13_thumb_16x9.png", "e13_thumb_9x16.png"] },
   { n: 14, dir: "e14_big_friend_recap", frame: 128 },
   { n: 15, dir: "e15_family_plus", frame: 128, files: ["e15_thumb_16x9.png", "e15_thumb_9x16.png"] },
+  { n: 16, dir: "e16_family_minus", frame: 128, files: ["e16_thumb_16x9.png", "e16_thumb_9x16.png"] },
 ];
 
 // ONLY=7 renders just that episode. Re-rendering all fourteen stills to add one is not free, and

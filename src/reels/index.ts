@@ -9,7 +9,7 @@ import {
   ThumbE01, ThumbE02, ThumbE03, ThumbE04, ThumbE05, ThumbE06, ThumbE07, ThumbE08, ThumbE09, ThumbE10, ThumbE11,
   ThumbE01V, ThumbE02V, ThumbE03V, ThumbE04V, ThumbE05V, ThumbE06V, ThumbE07V, ThumbE08V, ThumbE09V, ThumbE10V, ThumbE11V, ThumbE12, ThumbE12V,
   ThumbE13, ThumbE13V,
-  ThumbE14, ThumbE14V, ThumbE15, ThumbE15V,
+  ThumbE14, ThumbE14V, ThumbE15, ThumbE15V, ThumbE16, ThumbE16V,
 } from "./thumbnails";
 import { E05TakingAway, E05_DURATION } from "./e05_taking_away";
 import { E06TwoRods, E06_DURATION } from "./e06_two_rods";
@@ -748,6 +748,20 @@ export const REELS: ReelEntry[] = [
   {
     id: "thumb-e15-9x16",
     component: ThumbE15V,
+    durationInFrames: 200,
+    width: 1080,
+    height: 1920,
+  },
+  {
+    id: "thumb-e16",
+    component: ThumbE16,
+    durationInFrames: 200,
+    width: 1280,
+    height: 720,
+  },
+  {
+    id: "thumb-e16-9x16",
+    component: ThumbE16V,
     durationInFrames: 200,
     width: 1080,
     height: 1920,
