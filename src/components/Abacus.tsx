@@ -371,7 +371,8 @@ export const Abacus: React.FC<AbacusProps> = ({
                         {rod.placeName && (
                           <>
                             <line x1={x0 + 1.5} x2={x0 + w - 1.5} y1={y0 + band} y2={y0 + band} stroke="#06222C" strokeWidth={2.5} />
-                            <text x={cx} y={y0 + band + (placeCompact ? 27 : 31)} textAnchor="middle" fill="#06222C" fontSize={placeCompact ? 26 : 29} fontWeight={700} fontFamily={KID_FONT}>{rod.placeName}</text>
+                            {/* a long name ("hundreds") gets a smaller size so it stays inside its card; "ones" / "tens" unchanged */}
+                            <text x={cx} y={y0 + band + (placeCompact ? 27 : 31)} textAnchor="middle" fill="#06222C" fontSize={rod.placeName.length > 6 ? (placeCompact ? 21 : 23) : placeCompact ? 26 : 29} fontWeight={700} fontFamily={KID_FONT}>{rod.placeName}</text>
                           </>
                         )}
                       </g>

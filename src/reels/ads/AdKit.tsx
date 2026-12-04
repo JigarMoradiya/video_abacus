@@ -23,8 +23,19 @@ export const AD_FPS = 30;
 export const AD_FRAMES = 600; // 20 s
 /** the free-trial beat starts here in every ad (owner, 2026-11-06: tell the trial right before the download card) */
 export const TRIAL_AT = 432;
-/** the download end card starts here in every ad */
-export const END_AT = 495;
+/** the download end card starts here in every ad (510 since 2026-12-04: the trial step gets 2.6 s, the card keeps 3 s) */
+export const END_AT = 510;
+
+/** Meta Reels / Stories safe zone (2026-12-04): the top 14% sits under the account name and icons, the bottom 35%
+ *  under the caption and the Install button. Every text and every moving bead stays between these two lines. */
+export const SAFE_TOP = 270;
+export const SAFE_BOTTOM = 1248;
+/** The abacus (with its value cards) may reach this lower line, 75% down: the owner wants the height used, and the
+ *  bottom quarter still stays clear for the Reels caption and Install button. Chips, plates and headlines stay
+ *  above SAFE_BOTTOM. */
+export const ABACUS_BOTTOM = 1440;
+/** the gap between stacked parts (HUD, chip line, number plate, value cards), so nothing touches */
+export const STACK_GAP = 28;
 
 /** Off until the owner's voice-over arrives: then turn on and retime to his take. */
 export const INCLUDE_AUDIO = false;
@@ -238,10 +249,19 @@ export const PlayableAbacus: React.FC<{
   lead?: number;
   /** name each rod under the frame (ones, tens, hundreds): names only, no place values */
   placeNames?: boolean;
-}> = ({ frame, fps, play, scale, top, bottom, palette, focusRod, opacity = 1, lead = 12, placeNames = false }) => {
+  /** the episodes' card per rod (owner 2026-12-04): the upper bead's value above the rod (5, 50, 500) and a card under
+   *  it with the lower bead's value and the rod's name (1 ones, 10 tens). Adds 62 x scale above the frame and
+   *  100 x scale below it (see VALUE_CARD_TOP / VALUE_CARD_BOTTOM). */
+  valueCards?: boolean;
+}> = ({ frame, fps, play, scale, top, bottom, palette, focusRod, opacity = 1, lead = 12, placeNames = false, valueCards = false }) => {
   const box = abacusBox(play.rods, scale, AD_W, frame, fps, { stageTop: top, stageBottom: bottom });
   const st = abacusAt(play, frame);
-  const rods = st.values.map((v, i) => ({ value: v, from: st.from[i], focus: focusRod === undefined || focusRod === i ? 1 : 0.55, }));
+  const rods = st.values.map((v, i) => ({
+    value: v,
+    from: st.from[i],
+    focus: focusRod === undefined || focusRod === i ? 1 : 0.55,
+    ...(valueCards ? { chipUpper: true, chipLower: true, placeName: PLACE_NAMES[i] } : {}),
+  }));
   // the hand appears `lead` frames before its move and lingers a moment after
   const handMove = st.move ?? (st.next && frame >= st.next.at - lead ? st.next : null);
   let hand: React.ReactNode = null;
@@ -280,7 +300,7 @@ export const PlayableAbacus: React.FC<{
   return (
     <>
       <div style={{ position: "absolute", left: box.left, top: box.top, opacity }}>
-        <Abacus rods={rods} settle={st.settle} scale={box.scale} palette={palette} colorOnArrival />
+        <Abacus rods={rods} settle={st.settle} scale={box.scale} palette={palette} colorOnArrival placeCard={valueCards} />
       </div>
       <svg width={AD_W} height={AD_H} viewBox={`0 0 ${AD_W} ${AD_H}`} style={{ position: "absolute", inset: 0, overflow: "visible", opacity }}>
         {placeNames &&
@@ -298,6 +318,11 @@ export const PlayableAbacus: React.FC<{
 };
 
 const PLACE_NAMES = ["ones", "tens", "hundreds"];
+/** room the value cards take, in abacus units (multiply by the scale): above the frame, and below it */
+export const VALUE_CARD_TOP = 62;
+export const VALUE_CARD_BOTTOM = 100;
+/** the abacus frame's height in abacus units (inner 437 + frame 2 x 20) */
+export const ABACUS_FRAME_H = 477;
 
 export type BuddyMood = "calm" | "cheer" | "tilt";
 /** Each ad's own pair of characters, standing on the world's ground at the two bottom corners. */
@@ -368,18 +393,42 @@ export const GoalChip: React.FC<{ frame: number; fps: number; at: number; text: 
   );
 };
 
+/** Two chips on one line, each in a slot of fixed width so nothing jumps when a chip's text changes. The first
+ *  sits centred alone, then both slide side by side when the second comes in (`pairAt`). */
+export const ChipPair: React.FC<{
+  frame: number;
+  y: number;
+  h: number;
+  leftW: number;
+  rightW: number;
+  gap?: number;
+  pairAt: number;
+  left: React.ReactNode;
+  right?: React.ReactNode;
+}> = ({ frame, y, h, leftW, rightW, gap = 24, pairAt, left, right }) => {
+  const startX = (AD_W - (leftW + gap + rightW)) / 2;
+  const k = ramp(frame, pairAt, pairAt + 8);
+  const leftX = interpolate(k, [0, 1], [(AD_W - leftW) / 2, startX]);
+  const slot = (x: number, w: number, child: React.ReactNode) => (
+    <div style={{ position: "absolute", top: y, left: x, width: w, height: h, display: "flex", alignItems: "center", justifyContent: "center" }}>{child}</div>
+  );
+  return (
+    <>
+      {slot(leftX, leftW, left)}
+      {right ? slot(startX + leftW + gap, rightW, right) : null}
+    </>
+  );
+};
+
 // ---------------------------------------------------------------- end card
 
-/** The close every ad shares. First a short free-trial beat (Monthly 3 days, Yearly 7 days, everything unlocked),
+/** The close every ad shares. First a short free-trial beat (Yearly 7 days only since 2026-12-04, everything unlocked; the
+ *  four feature chips were dropped 2026-12-04, too much to read in the time),
  *  then the download card: a promise line, then icon + name + FREE + badges. The world stays dimmed across both. */
-const END_CTA_SCALE = 1.62;
+const END_CTA_SCALE = 1.52; // was 1.62: the green Download button now ends above SAFE_BOTTOM
 const TRIALS = [
-  { name: "Monthly", days: 3, c: ["#2C6FE8", "#1B4FB8"] },
   { name: "Yearly", days: 7, c: ["#FF8A3D", "#E8432C"] },
 ];
-
-/** the Home features the trial opens, named as on the Home tiles */
-const TRIAL_FEATURES = ["⏱️ Exercise", "📝 Exam", "🎮 Math Games", "🎯 Custom Challenge Mode"];
 
 /** Where the close lands. Defaults are the silent-cut timing; an ad with a voice-over passes its own so the trial step
  *  and the download card start on the spoken words, and the 3 / 7 flash when "three" / "seven" are said. */
@@ -391,14 +440,14 @@ const TrialBeat: React.FC<{ frame: number; fps: number; t: CloseTiming }> = ({ f
   const END_AT = tm.endAt;
   const out = 1 - ramp(frame, END_AT - 4, END_AT + 2);
   return (
-    <AbsoluteFill style={{ opacity: out, display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 360, gap: 44 }}>
+    <AbsoluteFill style={{ opacity: out, display: "flex", flexDirection: "column", alignItems: "center", paddingTop: SAFE_TOP + 30, gap: 44 }}>
       <div style={{ transform: `scale(${popIn(frame, fps, TRIAL_AT)})` }}>
         <Sticker text="Try ALL premium FREE" size={84} color="#FFE15A" outline="#3A1A00" style={{ whiteSpace: "nowrap" }} />
       </div>
       <div style={{ display: "flex", gap: 40 }}>
         {TRIALS.map((t, i) => {
           const at = TRIAL_AT + 4 + i * 6;
-          const flashAt = tm.flash ? tm.flash[i] : at + 4;
+          const flashAt = tm.flash ? tm.flash[tm.flash.length - 1] : at + 4; // the "seven" word when there is a voice
           const k = frame < flashAt ? 0 : Math.max(0, 1 - (frame - flashAt) / 14);
           return (
             <div key={t.name} style={{ transform: `scale(${popIn(frame, fps, at)})` }}>
@@ -440,15 +489,6 @@ const TrialBeat: React.FC<{ frame: number; fps: number; t: CloseTiming }> = ({ f
           <div style={{ fontFamily: KID_FONT, fontWeight: 700, fontSize: 52, color: "#145A2B", whiteSpace: "nowrap" }}>🔓 Every feature unlocked</div>
         </Panel>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "20px 18px", width: 960, marginTop: -14 }}>
-        {TRIAL_FEATURES.map((f, i) => (
-          <div key={f} style={{ transform: `scale(${popIn(frame, fps, TRIAL_AT + 22 + i * 4)})` }}>
-            <Panel bg="#FFF6D6" base="#B7791F" radius={999} pad="10px 30px">
-              <div style={{ fontFamily: KID_FONT, fontWeight: 700, fontSize: 42, color: "#6A3A00", whiteSpace: "nowrap" }}>{f}</div>
-            </Panel>
-          </div>
-        ))}
-      </div>
     </AbsoluteFill>
   );
 };
@@ -456,9 +496,7 @@ const TrialBeat: React.FC<{ frame: number; fps: number; t: CloseTiming }> = ({ f
 /** The closing sound cues every ad shares (trial beat, then the download card). */
 export const endSfx = (t: CloseTiming = DEFAULT_CLOSE): AdSfx[] => [
   { frame: t.trialAt, file: "gz_benefit.mp3" },
-  { frame: t.flash ? t.flash[0] : t.trialAt + 8, file: "gz_star.mp3" },
-  { frame: t.flash ? t.flash[1] : t.trialAt + 14, file: "gz_star.mp3" },
-  ...[0, 1, 2, 3].map((i) => ({ frame: t.trialAt + 22 + i * 4, file: "gz_tap.mp3", vol: 0.35 })),
+  { frame: t.flash ? t.flash[t.flash.length - 1] : t.trialAt + 8, file: "gz_star.mp3" },
   { frame: t.endAt, file: "cta_pop.mp3" },
 ];
 export const END_SFX: AdSfx[] = endSfx();
@@ -483,7 +521,7 @@ export const AdEndCard: React.FC<{
     <AbsoluteFill style={{ background: dim, opacity: d }}>
       {trial && frame < END_AT + 2 && <TrialBeat frame={frame} fps={fps} t={timing} />}
       {frame >= END_AT && (
-        <AbsoluteFill style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 220, gap: 34 }}>
+        <AbsoluteFill style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingTop: SAFE_TOP + 30, gap: 34 }}>
           <div style={{ transform: `scale(${popIn(frame, fps, END_AT)})` }}>
             <Panel bg={accent} base="rgba(0,0,0,0.35)" radius={60} pad="24px 48px">
               <Sticker text={headline} size={84} outline="rgba(0,0,0,0.5)" style={{ whiteSpace: "nowrap" }} />
@@ -495,7 +533,7 @@ export const AdEndCard: React.FC<{
             </div>
           )}
           {/* the store block is drawn at its episode size, then scaled up to use the tall 9:16 height */}
-          <div style={{ marginTop: 60, transform: `scale(${END_CTA_SCALE})`, transformOrigin: "top center" }}>
+          <div style={{ marginTop: 10, transform: `scale(${END_CTA_SCALE})`, transformOrigin: "top center" }}>
             <DownloadCta progress={progress} nameColor="#FFFFFF" badgeMarginTop={20} />
           </div>
         </AbsoluteFill>
