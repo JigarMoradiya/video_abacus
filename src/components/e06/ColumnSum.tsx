@@ -20,6 +20,7 @@
 
 import React from "react";
 import { interpolate, interpolateColors } from "remotion";
+import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 
 export type SumStep = "none" | "first" | "second" | "answer";
@@ -71,7 +72,9 @@ export const ColumnSum: React.FC<{
   strongHighlight?: boolean;
   /** Opacity of a dimmed "?" placeholder (default 0.5; E15 passes 0.9 so it passes the contrast audit). */
   placeholderOpacity?: number;
-}> = ({ a, b, op, total, step, prevStep, activeRod, popIn, bg, progress, scale, flash, strongHighlight, placeholderOpacity = 0.5 }) => {
+  /** E11: a 3D wooden board with the lit row on a red tile */
+  skin3d?: boolean;
+}> = ({ a, b, op, total, step, prevStep, activeRod, popIn, bg, progress, scale, flash, strongHighlight, placeholderOpacity = 0.5, skin3d }) => {
   const pop = popIn
     ? interpolate(progress, [0, 0.18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : 1;
@@ -81,11 +84,11 @@ export const ColumnSum: React.FC<{
       ? 1
       : interpolate(progress, [0, 0.22], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
-  const OFF_INK = "rgba(255,255,255,0.94)";
+  const OFF_INK = skin3d ? INK_3D : "rgba(255,255,255,0.94)";
 
   const row = (label: string, value: [string, string], which: SumStep, dim = false) => {
     const on = (which === prevStep ? 1 : 0) * (1 - k) + (which === step ? 1 : 0) * k;
-    const ink = interpolateColors(on, [0, 1], [OFF_INK, bg]);
+    const ink = interpolateColors(on, [0, 1], [OFF_INK, skin3d ? "#FFFFFF" : bg]);
     const fk = flash && flash.row === which ? flash.k : 0;
     return (
       <div
@@ -104,8 +107,12 @@ export const ColumnSum: React.FC<{
             : on > 0.5
             ? "0 3px 0 rgba(0,0,0,0.18)"
             : "none",
+          ...(skin3d
+            ? { height: ROW_H, background: "transparent", boxShadow: "none", position: "relative" as const, borderRadius: 0 }
+            : {}),
         }}
       >
+        {skin3d && on > 0.01 && <div style={{ position: "absolute", inset: 2, opacity: on, ...tileStyle("red", 14) }} />}
         <span
           style={{
             fontFamily: KID_FONT,
@@ -115,6 +122,7 @@ export const ColumnSum: React.FC<{
             width: 40,
             textAlign: "center",
             color: ink,
+            position: "relative",
             opacity: dim ? placeholderOpacity : 1,
           }}
         >
@@ -140,12 +148,15 @@ export const ColumnSum: React.FC<{
                 // the white lit row, and it is the same shape the caption's own karaoke pill uses.
                 color:
                   fk > 0.01 && value[i]
-                    ? interpolateColors(fk, [0, 1], [on > 0.5 ? ink : "#FFFFFF", "#3A2A1E"])
+                    ? interpolateColors(fk, [0, 1], [on > 0.5 ? ink : skin3d ? INK_3D : "#FFFFFF", "#3A2A1E"])
                     : on > 0.5
                     ? ink
+                    : skin3d
+                    ? INK_3D
                     : "#FFFFFF",
                 opacity: dim && fk < 0.01 ? placeholderOpacity : 1,
-                textShadow: fk > 0.01 && value[i] ? "none" : on > 0.5 ? "none" : "2px 2px 0 rgba(0,0,0,0.28)",
+                position: "relative",
+                textShadow: skin3d || (fk > 0.01 && value[i]) ? "none" : on > 0.5 ? "none" : "2px 2px 0 rgba(0,0,0,0.28)",
                 transform: value[i] ? `scale(${1 + 0.28 * fk})` : undefined,
                 // the worked column, marked on every row at once so the eye reads it as a column
                 background:
@@ -188,6 +199,7 @@ export const ColumnSum: React.FC<{
         display: "flex",
         flexDirection: "column",
         gap: GAP,
+        ...(skin3d ? { ...boardStyle(22), padding: 4, boxShadow: "none", borderRadius: 0 } : {}),
       }}
     >
       {row("", cells(a), "first")}
@@ -195,7 +207,7 @@ export const ColumnSum: React.FC<{
       <div
         style={{
           height: RULE_H,
-          background: "rgba(255,255,255,0.9)",
+          background: skin3d ? INK_3D : "rgba(255,255,255,0.9)",
           borderRadius: 3,
           margin: `${GAP}px 4px`,
         }}

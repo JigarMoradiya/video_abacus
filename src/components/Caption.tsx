@@ -15,6 +15,7 @@
 // who cannot yet read the whole sentence can still see that it is about "beam" or "five".
 
 import React from "react";
+import { boardStyle } from "./Board";
 import { TYPE } from "../lib/fonts";
 import type { Track } from "../lib/timing";
 import type { Layout } from "../stage/layout";
@@ -50,7 +51,8 @@ export const Caption: React.FC<{
   /** Opt-in colours for the not-yet-spoken words, measured to stay at least 3:1 on the white pill
    *  (the shared defaults are lighter). Omitted renders exactly as before. */
   comingColors?: { coming: string; keyComing: string };
-}> = ({ track, frame, accent, keywords, layout, comingColors }) => {
+  skin3d?: boolean;
+}> = ({ track, frame, accent, keywords, layout, comingColors, skin3d }) => {
   const active = track.activeAt(frame);
   if (!active) return null;
   const { phrase, wordIdx } = active;
@@ -85,6 +87,7 @@ export const Caption: React.FC<{
           fontWeight: TYPE.caption.weight,
           lineHeight: 1.25,
           color: SAID,
+          ...(skin3d ? { ...boardStyle(18), borderRadius: 0, boxShadow: "none", padding: layout.portrait ? "2px 16px" : "4px 30px" } : {}),
         }}
       >
         {phrase.words.map((w, i) => {
@@ -105,7 +108,7 @@ export const Caption: React.FC<{
               key={i}
               style={{
                 color,
-                background: isActive ? accent : "transparent",
+                background: isActive ? (skin3d ? "#8E1030" : accent) : "transparent",
                 // a keyword carries a little more weight, so it reads before the eye has
                 // finished the sentence
                 fontWeight: isKey && !isActive ? 700 : TYPE.caption.weight,

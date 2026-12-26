@@ -4,6 +4,7 @@
 // Same card look as FormulaList's single strip, so a child sees one formula design the whole episode.
 
 import React from "react";
+import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 
@@ -23,7 +24,8 @@ export const FormulaStrip: React.FC<{
   mode?: "add" | "sub";
   /** 5 = small friends (E07-E10), 10 = big friends (E11-E15): the friend is (base − n) and the carry/borrow is ±base */
   base?: 5 | 10;
-}> = ({ n, step, accent, scale = 1, title, mode = "add", base = 5 }) => {
+  skin3d?: boolean;
+}> = ({ n, step, accent, scale = 1, title, mode = "add", base = 5, skin3d }) => {
   const ttl = title ?? (base === 10 ? "BIG FRIEND" : "SMALL FRIEND");
   const ref = React.useRef<HTMLDivElement>(null);
   useOverflowGuard(ref, "STRIP", 4);
@@ -39,6 +41,7 @@ export const FormulaStrip: React.FC<{
         background: lit ? accent : "#F1ECF3",
         transform: lit ? `scale(1.06)` : undefined,
         whiteSpace: "nowrap",
+        ...(skin3d ? { ...tileStyle(lit ? "red" : "wood", 11 * scale), padding: `0 ${2 * scale}px`, color: lit ? "#FFFFFF" : INK_3D, borderRadius: 0 } : {}),
       }}
     >
       {text}
@@ -60,12 +63,13 @@ export const FormulaStrip: React.FC<{
         alignItems: "center",
         justifyContent: "center",
         gap: 10 * scale,
+        ...(skin3d ? { ...boardStyle(17 * scale), boxShadow: "none", borderRadius: 0, gap: 6 * scale } : {}),
       }}
     >
-      <div style={{ fontSize: 28 * scale, fontWeight: 700, color: accent, letterSpacing: 1.6 * scale, lineHeight: 1 }}>{ttl}</div>
+      <div style={{ fontSize: 28 * scale, fontWeight: 700, color: skin3d ? RED_3D : accent, letterSpacing: 1.6 * scale, lineHeight: 1 }}>{ttl}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 * scale }}>
         {n > 0 && tok(mode === "add" ? `+${n}` : `−${n}`, false)}
-        {n > 0 && <span style={{ fontSize: 40 * scale, fontWeight: 700, color: "#6B5C72" }}>=</span>}
+        {n > 0 && <span style={{ fontSize: 40 * scale, fontWeight: 700, color: skin3d ? INK_3D : "#6B5C72" }}>=</span>}
         {mode === "add"
           ? tok(n > 0 ? `−${base - n}` : "−friend", step === 1)
           : tok(n > 0 ? `+${base - n}` : "+friend", step === 1)}

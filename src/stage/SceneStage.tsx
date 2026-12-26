@@ -30,6 +30,8 @@ import { PartArrow, samplePath } from "../components/PartArrow";
 import { Chip } from "../components/Sticker";
 import { SegPanel, cardHeight, segsLines, segsWidth } from "../components/Tooltip";
 import { WORLDS, type RigPalette } from "../data/theme";
+import { KID_FONT } from "../lib/fonts";
+import { boardStyle } from "../components/Board";
 import { World } from "../components/World";
 import { BEAD_H, FPS, HEAVEN_H, PLACE_COLORS, ROD_PITCH } from "../data/tokens";
 import { bob, pulse } from "../lib/motion";
@@ -214,6 +216,16 @@ export interface SceneStageProps<S extends Scene> {
   neatHands?: boolean;
   /** Opt-in caption colours for the not-yet-spoken words (see Caption). */
   captionComing?: { coming: string; keyComing: string };
+  /** Opt-in: replaces the flat World with this background (E11: the rendered 3D island). */
+  renderWorld?: (scene: S, ctx: { frame: number; p: number; phraseStart: number; layout: Layout }) => React.ReactNode;
+  /** Opt-in: the 3D abacus look, with a contact shadow. */
+  abacus3d?: boolean;
+  /** Opt-in: rendered 3D soroban sprites (see Abacus `skin`). */
+  abacusSkin?: string;
+  /** Opt-in: 3D wooden boards for the caption and headline. */
+  uiSkin3d?: boolean;
+  /** Opt-in: the abacus stands still instead of bobbing (it rests on a 3D deck). */
+  noBob?: boolean;
 }
 
 const DEFAULT_SLOTS = [120, 265, 195, 345];
@@ -256,6 +268,11 @@ export const SceneStage = <S extends Scene>({
   brandDark,
   neatHands,
   captionComing,
+  renderWorld,
+  abacus3d,
+  abacusSkin,
+  uiSkin3d,
+  noBob,
 }: SceneStageProps<S>) => {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames: videoDuration } = useVideoConfig();
@@ -385,7 +402,7 @@ export const SceneStage = <S extends Scene>({
     scene.rods.length,
     scale,
     width,
-    frame,
+    noBob ? 0 : frame,
     FPS,
     rigBand?.(scene, L) ?? L.band,
     stageOffsetX(L, shift) + (stageOffset ? stageOffset(scene) : 0)
@@ -855,7 +872,7 @@ export const SceneStage = <S extends Scene>({
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       <div style={{ position: "absolute", inset: 0, filter: scene.worldCalm ? `saturate(${1 - 0.55 * scene.worldCalm})` : undefined }}>
-        <World kind={scene.world} />
+        {renderWorld ? renderWorld(scene, { frame, p, phraseStart, layout: L }) : <World kind={scene.world} />}
       </div>
       {scene.worldCalm ? (
         <AbsoluteFill style={{ background: scene.worldCalmTint ?? "rgba(10,70,90,0.5)", opacity: scene.worldCalm * 0.55 }} />
@@ -877,6 +894,9 @@ export const SceneStage = <S extends Scene>({
             transform: `scale(${pulse(frame, FPS, 0.012, 3)})`,
           }}
         >
+          {uiSkin3d ? (
+            <div style={{ display: "inline-block", ...boardStyle(20), padding: "0 30px", maxWidth: L.portrait ? 640 : 1500, fontFamily: KID_FONT, fontWeight: 700, fontSize: L.portrait ? 40 : 58, color: "#4A2408", whiteSpace: "pre-line" }}>{scene.headline}</div>
+          ) : (
           <HeadlinePill
             text={scene.headline}
             fill={world.pill}
@@ -895,6 +915,7 @@ export const SceneStage = <S extends Scene>({
             }
             maxWidth={L.portrait ? 640 : 1500}
           />
+          )}
         </div>
       )}
 
@@ -931,6 +952,8 @@ export const SceneStage = <S extends Scene>({
           }}
         >
           <Abacus
+            depth3d={abacus3d}
+            skin={abacusSkin}
             rods={rods}
             settle={scene.liveBeads || scene.rodRamp ? liveSettle : settle}
             highlight={scene.highlight}
@@ -1351,6 +1374,7 @@ export const SceneStage = <S extends Scene>({
           accent={world.accent}
           layout={L}
           comingColors={captionComing}
+          skin3d={uiSkin3d}
         />
       )}
 

@@ -22,6 +22,7 @@
 import React from "react";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 import { interpolate } from "remotion";
+import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 
 /** Measured, not guessed — the guard box and the drawn card must be the same box. */
@@ -87,6 +88,7 @@ export const BigFriendFormulaList: React.FC<{
   accent: string;
   progress: number;
   scale?: number;
+  skin3d?: boolean;
 }> = ({
   active,
   stagger = false,
@@ -100,7 +102,7 @@ export const BigFriendFormulaList: React.FC<{
   accent,
   progress,
   scale = 1,
-}) => {
+  skin3d }) => {
   const asGrid = all && grid;
   const nat = only ? BIG_FORMULA_ONE : asGrid ? BIG_FORMULA_GRID_NAT : all ? BIG_FORMULA_ALL_NAT : BIG_FORMULA_NAT;
   // taking away always draws from the full nine (a single `only` strip can be any of −1…−9)
@@ -152,6 +154,7 @@ export const BigFriendFormulaList: React.FC<{
             padding: `${(all ? 4 : 6) * scale}px 0`,
             opacity: (lit ? 1 : 0.72) * on,
             transform: `translateY(${(1 - on) * 10 * scale}px) scale(${lit ? 1.04 : 1})`,
+            ...(skin3d ? { ...tileStyle(lit ? "red" : "wood", 9 * scale), padding: 0, color: lit ? "#FFFFFF" : INK_3D, borderRadius: 0, opacity: on } : {}),
           }}
         >
           {only ? (
@@ -182,10 +185,11 @@ export const BigFriendFormulaList: React.FC<{
         flexDirection: "column",
         gap: (all ? 5 : 8) * scale,
         alignItems: "center",
+        ...(skin3d ? { ...boardStyle(20 * scale), padding: `${4 * scale}px ${10 * scale}px`, boxShadow: "none", borderRadius: 0 } : {}),
       }}
     >
       {!only && (
-        <div style={{ fontSize: (all ? 24 : 28) * scale, fontWeight: 700, color: accent, letterSpacing: 1.4 }}>
+        <div style={{ fontSize: (all ? 24 : 28) * scale, fontWeight: 700, color: skin3d ? RED_3D : accent, letterSpacing: 1.4 }}>
           BIG FRIENDS
         </div>
       )}

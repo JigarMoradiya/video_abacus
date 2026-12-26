@@ -19,7 +19,7 @@
 //      keeps a saturated world behind it and a dark rule under the headline.
 
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, Img, staticFile } from "remotion";
 import { Abacus, type RodState } from "../components/Abacus";
 import { World } from "../components/World";
 import { AppIcon } from "../components/AppShowcase";
@@ -64,6 +64,8 @@ import { ROD_DIM } from "../data/tokens";
 
 export interface ThumbSpec {
   ep: number;
+  /** a rendered 3D background (public path without _wide/_tall.jpg) instead of the flat World; also gives the abacus its 3D look */
+  bg3d?: string;
   /** the hook. THREE WORDS MAX — this is the whole design constraint */
   hook: string;
   /** the small line under it, for search-relevant words the hook cannot carry */
@@ -284,16 +286,17 @@ export const THUMBS: Record<string, ThumbSpec> = {
     sub: "carry to ten — easy!",
     formula: "+1 = −9 +10",
     formulaTitle: "BIG FRIEND",
-    subtitleInk: "#7A1F5C",
+    subtitleInk: "#0B2A55",
     // NOT bigtopchant: that world draws its own top hat as fixed-position scenery (same reason
     // E07's own thumbnail note gives for avoiding hatreveal), and a two-line hook here pushes the
     // abacus panel down far enough in 9:16 to collide with it. `showtime` keeps the same chasing-
     // bulbs circus energy with no fixed prop to collide with anything.
     world: "pirateB",
+    bg3d: "worlds3d/pirate_B",
     palette: BB_RIGS.pirate,
     rods: [9, 0, 0, 0, 0],
     rodCount: 5,
-    ink: "#FFF3E0",
+    ink: "#A30D33",
     band: "#D6127E",
     buddies: { cast: ["little", "big"], costume: "pirate", props: { little: "binoculars" }, piece: "parrot" },
   },
@@ -529,6 +532,7 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
           fontSize: hookSize,
           lineHeight: 0.94,
           color: spec.ink,
+          ...(spec.bg3d ? { WebkitTextStroke: `${14 * s}px #FFFFFF`, paintOrder: "stroke fill" } : null),
           textAlign: "center",
           whiteSpace: wraps && !isExpression ? "normal" : "nowrap",
           textWrap: "balance",
@@ -556,6 +560,7 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
             margin: portrait ? "-24px 0" : 0,
             fontSize: (portrait ? 92 : 62) * s,
             color: spec.subtitleInk ?? spec.ink,
+            ...(spec.bg3d ? { WebkitTextStroke: `${10 * s}px #FFFFFF`, paintOrder: "stroke fill" } : null),
             textAlign: "center",
             opacity: spec.subtitleInk ? 1 : 0.85,
           }}
@@ -657,12 +662,18 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
       // `scale` sets the SVG's own width and height, so what is laid out is what is drawn.
       //
       // 9:16 gives the instrument ~85% of the width: vertical has height to spare and width to fill.
-      <Abacus rods={rig(spec)} scale={portrait ? 1.48 : ABACUS_S} palette={spec.palette} />
+      <Abacus
+          depth3d={Boolean(spec.bg3d)}
+          skin={spec.bg3d ? "worlds3d/abacus" : undefined} rods={rig(spec)} scale={portrait ? 1.48 : ABACUS_S} palette={spec.palette} />
     );
 
   return (
     <AbsoluteFill>
-      <World kind={spec.world} />
+      {spec.bg3d ? (
+        <Img src={staticFile(`${spec.bg3d}_${portrait ? "tall" : "wide"}.jpg`)} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover" }} />
+      ) : (
+        <World kind={spec.world} />
+      )}
       {/* a white scrim under the text half, so the hook survives a busy world */}
       <AbsoluteFill
         style={{

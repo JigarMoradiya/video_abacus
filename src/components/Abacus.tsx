@@ -6,7 +6,7 @@
 // ellipses (the first build) is what made the abacus read flat and pale.
 
 import React from "react";
-import { interpolate } from "remotion";
+import { Img, interpolate, staticFile } from "remotion";
 import { BEAD_HEX, RIG_WOOD, type RigPalette } from "../data/theme";
 import { KID_FONT } from "../lib/fonts";
 import {
@@ -94,6 +94,11 @@ export interface AbacusProps {
   placeCard?: boolean;
   /** a shorter placeCard (40 + 36 px) for the 4:5 cut, where the card column sits right under the abacus */
   placeCompact?: boolean;
+  /** 3D look: the frame gets thickness and lit edges, beads get side depth and a glossy highlight. Opt-in. */
+  depth3d?: boolean;
+  /** Rendered 3D soroban: folder under public/ with back.png, beam.png, bead_on.png, bead_off.png (tools/blender/abacus_sprites.py),
+   *  drawn on this same geometry so hands, arrows and chips line up unchanged. */
+  skin?: string;
 }
 
 /** Hexagonal bead: flat top and bottom, pointed sides. */
@@ -116,9 +121,18 @@ const Bead: React.FC<{
   on: boolean;
   shadow?: boolean;
   palette?: RigPalette;
-}> = ({ x, y, on, shadow = true, palette: P = RIG_WOOD }) => (
+  depth3d?: boolean;
+  skin?: string;
+}> = ({ x, y, on, shadow = true, palette: P = RIG_WOOD, depth3d, skin }) => skin ? (
+  <g>
+    {shadow && <ellipse cx={x + BEAD_W / 2 + 6} cy={y + BEAD_H / 2 + 10} rx={BEAD_W * 0.44} ry={BEAD_H * 0.34} fill="#3A1C00" opacity={0.2} />}
+    <image href={staticFile(`${skin}/bead_${on ? "on" : "off"}.png`)} x={x + BEAD_W / 2 - 60} y={y + BEAD_H / 2 - 35} width={120} height={70} />
+  </g>
+) : (
   <g>
     {shadow && <path d={hexPath(x + 3, y + 6, BEAD_W, BEAD_H)} fill="#000" opacity={0.26} />}
+    {/* the bead's lower rim, so it reads as a thick solid */}
+    {depth3d && <path d={hexPath(x, y + 5, BEAD_W, BEAD_H - 3)} fill={on ? P.onEdge : P.offEdge} />}
     <path
       d={hexPath(x, y, BEAD_W, BEAD_H)}
       fill={`url(#${on ? "beadOn" : "beadOff"})`}
@@ -136,6 +150,12 @@ const Bead: React.FC<{
       fill="#FFF"
       opacity={on ? 0.32 : 0.4}
     />
+    {depth3d && (
+      <>
+        <path d={hexPath(x + 2, y + 2, BEAD_W - 4, BEAD_H - 4)} fill="url(#beadShade)" />
+        <ellipse cx={x + BEAD_W * 0.34} cy={y + BEAD_H * 0.3} rx={BEAD_W * 0.13} ry={BEAD_H * 0.1} fill="#FFF" opacity={on ? 0.85 : 0.7} />
+      </>
+    )}
   </g>
 );
 
@@ -156,6 +176,8 @@ export const Abacus: React.FC<AbacusProps> = ({
   labelInk,
   placeCard,
   placeCompact,
+  depth3d,
+  skin,
 }) => {
   // Rod count comes from the data: section 7a widens to 13 rods and must stay the same
   // component instance rather than mounting a second abacus.
@@ -176,6 +198,11 @@ export const Abacus: React.FC<AbacusProps> = ({
   };
 
   return (
+    <>
+    {skin && ["back", "beam", "bead_on", "bead_off"].map((f) => (
+      // makes Remotion wait until the sprite is decoded before it takes the frame
+      <Img key={f} src={staticFile(`${skin}/${f}.png`)} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} />
+    ))}
     <svg
       width={w * scale}
       height={h * scale}
@@ -196,12 +223,36 @@ export const Abacus: React.FC<AbacusProps> = ({
           <stop offset="55%" stopColor={P.wood} />
           <stop offset="100%" stopColor={P.woodDark} />
         </linearGradient>
+        {depth3d && (
+          <linearGradient id="beadShade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFF" stopOpacity={0.22} />
+            <stop offset="55%" stopColor="#FFF" stopOpacity={0} />
+            <stop offset="100%" stopColor="#3A1C00" stopOpacity={0.28} />
+          </linearGradient>
+        )}
       </defs>
 
-      {/* drop shadow, so the rig sits ON the world rather than in it */}
-      <rect x={8} y={14} width={w} height={h} rx={FRAME_RADIUS + 6} fill="#000" opacity={0.22} />
+      {/* drop shadow, so the rig sits ON the world rather than in it. The rendered frame spans x -8..w+8,
+          y -17..h+17 and gets only a thin side and a soft, light shadow. */}
+      {skin ? (
+        <>
+          <rect x={-2} y={-7} width={w + 16} height={h + 34} rx={14} fill="#000" opacity={0.14} style={{ filter: "blur(7px)" }} />
+          {[6, 4, 2].map((d) => (
+            <rect key={d} x={d * 0.45 - 8} y={d - 17} width={w + 16} height={h + 34} rx={12} fill="#2A1206" />
+          ))}
+        </>
+      ) : (
+        <rect x={8} y={14} width={w} height={h} rx={FRAME_RADIUS + 6} fill="#000" opacity={0.22} />
+      )}
 
-      <g opacity={dimFor("frame")}>
+      {/* 3D: the frame's thickness below and to the right of its face */}
+      {!skin && depth3d && [22, 18, 14, 10, 6, 3].map((d) => (
+        <rect key={d} x={d * 0.45} y={d} width={w} height={h} rx={FRAME_RADIUS + 6} fill={P.woodDark} />
+      ))}
+      {!skin && depth3d && <rect x={10} y={22} width={w} height={h} rx={FRAME_RADIUS + 6} fill="#000" opacity={0.28} />}
+
+      {skin && <image href={staticFile(`${skin}/back.png`)} x={-30} y={-30} width={w + 60} height={h + 60} />}
+      <g opacity={dimFor("frame")} display={skin ? "none" : undefined}>
         <rect x={0} y={0} width={w} height={h} rx={FRAME_RADIUS + 6} fill="url(#woodG)" />
         <rect
           x={FRAME_LW * 0.55}
@@ -213,6 +264,12 @@ export const Abacus: React.FC<AbacusProps> = ({
           stroke={P.panelEdge}
           strokeWidth={4}
         />
+        {depth3d && (
+          <>
+            <rect x={3} y={3} width={w - 6} height={h - 6} rx={FRAME_RADIUS + 3} fill="none" stroke="#FFF" strokeOpacity={0.45} strokeWidth={4} />
+            <rect x={FRAME_LW * 0.55 + 4} y={FRAME_LW * 0.55 + 4} width={w - FRAME_LW * 1.1 - 8} height={h - FRAME_LW * 1.1 - 8} rx={FRAME_RADIUS - 3} fill="none" stroke="#5A3410" strokeOpacity={0.22} strokeWidth={8} />
+          </>
+        )}
       </g>
 
       <g transform={`translate(${FRAME_LW},${FRAME_LW})`}>
@@ -237,7 +294,8 @@ export const Abacus: React.FC<AbacusProps> = ({
           ]);
 
           return (
-            <g key={i} opacity={focus}>
+            // 3D beads stay solid: a rod outside the lesson is muted, never see-through
+            <g key={i} opacity={skin ? 1 : focus} style={skin && focus < 1 ? { filter: `brightness(${0.62 + 0.38 * focus}) saturate(${0.45 + 0.55 * focus})` } : undefined}>
               {/* the rod spans the FULL panel, top edge to bottom edge — on a real abacus
                   the rods are anchored into the frame. It used to stop 7 px short at each
                   end, leaving a visible gap between rod and frame. */}
@@ -246,6 +304,7 @@ export const Abacus: React.FC<AbacusProps> = ({
                 y={-FRAME_LW * 0.55}
                 width={12}
                 height={innerH + FRAME_LW * 1.1}
+                display={skin ? "none" : undefined}
                 rx={6}
                 fill={P.rod}
                 opacity={dimFor("rods")}
@@ -260,6 +319,7 @@ export const Abacus: React.FC<AbacusProps> = ({
                   }
                   shadow={focus === 1}
                   palette={P}
+                  depth3d={depth3d} skin={skin}
                 />
                 {(count === "upper" || (count === "active" && heavenOn)) &&
                   (countRod === undefined || i === countRod) &&
@@ -304,7 +364,7 @@ export const Abacus: React.FC<AbacusProps> = ({
                   const shows = colorOnArrival ? (settle >= 0.85 ? isUp : wasUp) : isUp;
                   return (
                     <g key={b}>
-                      <Bead x={x} y={y} on={shows} shadow={focus === 1} palette={P} />
+                      <Bead x={x} y={y} on={shows} shadow={focus === 1} palette={P} depth3d={depth3d} skin={skin} />
                       {(count === "lower" || (count === "active" && isUp)) &&
                         // A badge on a bead that has not moved yet is both premature and, now that
                         // every moving bead carries an arrow up its middle, invisible underneath it.
@@ -348,7 +408,7 @@ export const Abacus: React.FC<AbacusProps> = ({
                   {rod.chipUpper && (() => {
                     const w = ROD_PITCH - 10;
                     const x0 = cx - w / 2;
-                    const y0 = -FRAME_LW - 62;
+                    const y0 = -FRAME_LW - 62 - (skin ? 8 : 0);
                     return (
                       <g>
                         <rect x={x0} y={y0} width={w} height={52} rx={16} fill={PLACE_COLORS[i]} stroke="#06222C" strokeWidth={3} />
@@ -359,7 +419,7 @@ export const Abacus: React.FC<AbacusProps> = ({
                   {rod.chipLower && (() => {
                     const w = ROD_PITCH - 10;
                     const x0 = cx - w / 2;
-                    const y0 = innerH + FRAME_LW + 12;
+                    const y0 = innerH + FRAME_LW + 12 + (skin ? 8 : 0);
                     const band = placeCompact ? 40 : 46;
                     const nameH = placeCompact ? 36 : 42;
                     const h = rod.placeName ? band + nameH : band;
@@ -383,8 +443,8 @@ export const Abacus: React.FC<AbacusProps> = ({
               {!placeCard && (rod.chipLower || rod.chipUpper) && (
                 <g>
                   {[
-                    { y: -FRAME_LW - 58, worth: 5 * Math.pow(10, i), show: rod.chipUpper },
-                    { y: innerH + FRAME_LW + 12, worth: Math.pow(10, i), show: rod.chipLower },
+                    { y: -FRAME_LW - 58 - (skin ? 8 : 0), worth: 5 * Math.pow(10, i), show: rod.chipUpper },
+                    { y: innerH + FRAME_LW + 12 + (skin ? 8 : 0), worth: Math.pow(10, i), show: rod.chipLower },
                   ]
                     .filter((s) => s.show)
                     .map((s, k) => (
@@ -437,6 +497,8 @@ export const Abacus: React.FC<AbacusProps> = ({
 
         {/* beam last, so it sits above the beads */}
         <g opacity={dimFor("beam")}>
+          {skin && <image href={staticFile(`${skin}/beam.png`)} x={-FRAME_LW} y={HEAVEN_H - 12} width={w} height={40} />}
+          <g display={skin ? "none" : undefined}>
           {/* exactly BEAM_H tall — see the note on BEAM_H in tokens.ts */}
           <rect
             x={-FRAME_LW * 0.5}
@@ -455,8 +517,10 @@ export const Abacus: React.FC<AbacusProps> = ({
             fill="#FFF"
             opacity={0.22}
           />
+          </g>
         </g>
       </g>
     </svg>
+    </>
   );
 };

@@ -18,6 +18,7 @@
 import React from "react";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 import { Easing, interpolate, interpolateColors } from "remotion";
+import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 
 /** The container is set to this size, so the guard box and the artwork are the same box —
@@ -56,7 +57,8 @@ export const BigFriendCards: React.FC<{
    *  by the caller off the word's own timing, not off `progress` — a flash has to land on the
    *  word regardless of where in the phrase that word falls. */
   flash?: { pair: number; side: 0 | 1; k: number };
-}> = ({ shown, active, arriving = false, prevActive, accent, progress, scale = 1, flash, dimFloor = 0.34, ghost = false }) => {
+  skin3d?: boolean;
+}> = ({ shown, active, arriving = false, prevActive, accent, progress, scale = 1, flash, dimFloor = 0.34, ghost = false, skin3d }) => {
   const arrive = arriving
     ? interpolate(progress, [0, 0.3], [0, 1], {
         extrapolateLeft: "clamp",
@@ -82,13 +84,13 @@ export const BigFriendCards: React.FC<{
     const ghostRow = ghost && on < 1 ? (
       <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 4 * scale, opacity: 0.55 * (1 - on) }}>
         {[0, 1].map((kx) => (
-          <div key={kx} style={{ boxSizing: "border-box", width: CARD_W * scale, height: CARD_H * scale, borderRadius: 14 * scale, border: `${3 * scale}px dashed ${accent}`, color: accent, fontSize: 34 * scale, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>?</div>
+          <div key={kx} style={{ boxSizing: "border-box", width: CARD_W * scale, height: CARD_H * scale, borderRadius: 14 * scale, border: `${3 * scale}px dashed ${skin3d ? "#9A6A3A" : accent}`, color: skin3d ? "#9A6A3A" : accent, fontSize: 34 * scale, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>?</div>
         ))}
-        <div style={{ marginLeft: 4 * scale, fontSize: 24 * scale, fontWeight: 700, color: accent }}>=10</div>
+        <div style={{ marginLeft: 4 * scale, fontSize: 24 * scale, fontWeight: 700, color: skin3d ? INK_3D : accent }}>=10</div>
       </div>
     ) : null;
     if (on <= 0) {
-      return ghost ? <div style={{ position: "relative", width: (2 * CARD_W + 8 + 62) * scale, height: CARD_H * scale }}>{ghostRow}</div> : null;
+      return ghost ? <div style={{ position: "relative", width: (2 * CARD_W + 8 + (skin3d ? 46 : 62)) * scale, height: CARD_H * scale }}>{ghostRow}</div> : null;
     }
     const lit = litness(i);
     const dimTo = anyLit ? dimFloor + (1 - dimFloor) * lit : 1;
@@ -125,6 +127,7 @@ export const BigFriendCards: React.FC<{
                 justifyContent: "center",
                 boxShadow: `0 ${3 * scale}px 0 rgba(26,12,31,${0.25 * lit}), 0 0 ${18 * scale * fk}px rgba(255,224,102,${fk})`,
                 transform: `scale(${1 + 0.3 * fk})`,
+                ...(skin3d ? { ...tileStyle("red", 12 * scale), borderRadius: 0, boxShadow: `0 0 ${18 * scale * fk}px rgba(255,224,102,${fk})` } : {}),
               }}
             >
               {n}
@@ -136,7 +139,7 @@ export const BigFriendCards: React.FC<{
             marginLeft: 4 * scale,
             fontSize: 24 * scale,
             fontWeight: 700,
-            color: interpolateColors(lit, [0, 1], ["#8A7C90", accent]),
+            color: interpolateColors(lit, [0, 1], [skin3d ? INK_3D : "#8A7C90", skin3d ? RED_3D : accent]),
           }}
         >
           =10
@@ -162,16 +165,17 @@ export const BigFriendCards: React.FC<{
         flexDirection: "column",
         alignItems: "center",
         gap: 10 * scale,
+        ...(skin3d ? { ...boardStyle(14 * scale), padding: `${9 * scale}px 0`, gap: 6 * scale, boxShadow: "none", borderRadius: 0 } : {}),
       }}
     >
-      <div style={{ fontSize: 26 * scale, fontWeight: 700, color: accent, letterSpacing: 1.4 }}>
+      <div style={{ fontSize: 26 * scale, fontWeight: 700, color: skin3d ? RED_3D : accent, letterSpacing: 1.4 }}>
         BIG FRIENDS
       </div>
-      <div style={{ display: "flex", gap: 16 * scale }}>
+      <div style={{ display: "flex", gap: (skin3d ? 4 : 16) * scale }}>
         <Pair i={0} />
         <Pair i={1} />
       </div>
-      <div style={{ display: "flex", gap: 16 * scale }}>
+      <div style={{ display: "flex", gap: (skin3d ? 4 : 16) * scale }}>
         <Pair i={2} />
         <Pair i={3} />
       </div>

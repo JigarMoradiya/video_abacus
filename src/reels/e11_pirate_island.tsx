@@ -45,12 +45,13 @@
 //     is done, never before. The formula list reads friend-first to match: `+n = −friend + 10`.
 
 import React from "react";
+import { AbsoluteFill, Img, staticFile } from "remotion";
 import phrasesJson from "../data/e11.phrases.json";
 import { makeTrack, sec, type TPhrase } from "../lib/timing";
 import { NextUpCard, SubscribeCard } from "../components/Outro";
 import { StoreFlow, DownloadCta } from "../components/AppShowcase";
 import { Twinkles, castFit } from "../components/cast";
-import { CastGroup, Pieces, pieceMood, castRect, pairHalf, CAST_BOX, OT_K } from "../components/cast";
+import { CastGroup, castRect, pairHalf, CAST_BOX, OT_K } from "../components/cast";
 import type { OtterMood } from "../components/cast";
 type ElephantMood = "peek" | "stuck" | "idea" | "show" | "carry" | "cheer";
 const LEAD: Record<ElephantMood, OtterMood> = { peek: "wave", stuck: "worry", idea: "present", show: "point", carry: "present", cheer: "cheer" };
@@ -64,6 +65,7 @@ import {
 } from "../components/e11/BigFriendFormulaList";
 import { ColumnSum, COL_NAT, type SumStep } from "../components/e06/ColumnSum";
 import { FormulaStrip, STRIP_NAT } from "../components/e07/FormulaStrip";
+import { BoardPreload, boardStyle, INK_3D } from "../components/Board";
 import { Card, StickerText } from "../components/Sticker";
 import { bob } from "../lib/motion";
 import { SceneStage, type SfxCue } from "../stage/SceneStage";
@@ -746,6 +748,45 @@ const stripSlotE11 = (L: { portrait: boolean; band: { stageTop: number }; cardBa
   return { x: 44, y: L.band.stageTop + 34 + COL_NAT.h * SUM_S(false) + 18, w: STRIP_NAT.w * s, h: STRIP_NAT.h * s };
 };
 
+/** THE 3D ISLAND (tools/blender/pirate_real.py): four moods, each a ray-traced still plus three transparent layers that move here
+ *  (the two framing palms sway, the ship rides the swell), with gulls in the sky and glints on the water. */
+const Island: React.FC<{ kind: string; tall: boolean; frame: number }> = ({ kind, tall, frame }) => {
+  const base = `worlds3d/pirate_${kind.slice(-1)}_${tall ? "tall" : "wide"}`;
+  const t = frame / FPS;
+  const fill: React.CSSProperties = { position: "absolute", width: "100%", height: "100%" };
+  return (
+    <AbsoluteFill>
+      <Img src={staticFile(`${base}.jpg`)} style={fill} />
+      <Img src={staticFile(`${base}_ship.png`)} style={{ ...fill, transform: `translateY(${Math.sin(t * 1.3) * 3.5}px) rotate(${Math.sin(t * 0.9) * 0.35}deg)`, transformOrigin: tall ? "85% 46%" : "85% 43%" }} />
+      <Img src={staticFile(`${base}_palmL.png`)} style={{ ...fill, transform: `translateX(-20px) rotate(${Math.sin(t * 1.1) * 0.55 + Math.sin(t * 2.7) * 0.15}deg)`, transformOrigin: "0% 100%" }} />
+      <Img src={staticFile(`${base}_palmR.png`)} style={{ ...fill, transform: `translateX(20px) rotate(${Math.sin(t * 1.1 + 2) * 0.55 + Math.sin(t * 2.4 + 1) * 0.15}deg)`, transformOrigin: "100% 100%" }} />
+    </AbsoluteFill>
+  );
+};
+
+/** Far-off gulls crossing the sky and sun glints on the sea. */
+const Life: React.FC<{ frame: number; W: number; H: number; tall: boolean }> = ({ frame, W, H, tall }) => {
+  const t = frame / FPS;
+  const sea = tall ? { y: 610, h: 260 } : { y: 420, h: 215 };
+  return (
+    <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+      {[0, 1, 2, 3, 4].map((i) => {
+        const x = ((t * (26 + i * 5) + i * 431) % (W + 300)) - 150;
+        const y = H * (tall ? 0.25 : 0.17) + (i % 3) * 46 + Math.sin(t * 0.7 + i * 2) * 16;
+        const s = 0.7 + (i % 3) * 0.18;
+        const flap = Math.sin(t * 6.5 + i * 1.7) * 7;
+        return <path key={i} d={`M -18 ${-flap} Q -8 ${-7 - flap * 0.3} 0 0 Q 8 ${-7 - flap * 0.3} 18 ${-flap}`} transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke="#2F3B4A" strokeWidth={3} strokeLinecap="round" opacity={0.7} />;
+      })}
+      {Array.from({ length: 70 }, (_, i) => {
+        const k = (i * 0.6180339) % 1;
+        const depth = (i * 0.3247179) % 1;
+        const v = Math.max(0, Math.sin(t * (1.6 + (i % 5) * 0.35) + i * 2.39)) ** 8;
+        return <ellipse key={i} cx={k * W} cy={sea.y + depth * sea.h} rx={3 + depth * 11} ry={0.8 + depth * 1.4} fill="#FFFFFF" opacity={v * 0.85} />;
+      })}
+    </svg>
+  );
+};
+
 export const E11PirateIsland: React.FC = () => (
   <>
   <HideTextStyle />
@@ -761,6 +802,18 @@ export const E11PirateIsland: React.FC = () => (
     guardOverlap
     arrowClearance
     palette={RIG_PIRATE}
+    abacus3d
+    abacusSkin="worlds3d/abacus"
+    uiSkin3d
+    noBob
+    renderWorld={(_scene, { frame, layout }) => (
+      // ONE daylight look and a fixed camera for the whole lesson: only the palms, ship, gulls and sea glints move
+      <AbsoluteFill>
+        <BoardPreload />
+        <Island kind="pirateA" tall={layout.portrait} frame={frame} />
+        <Life frame={frame} W={layout.W} H={layout.H} tall={layout.portrait} />
+      </AbsoluteFill>
+    )}
     placeCard
     brandDark
     neatHands
@@ -801,6 +854,19 @@ export const E11PirateIsland: React.FC = () => (
         });
       }
       return out;
+    }}
+    renderBehind={(scene, ctx) => {
+      const L = ctx.layout;
+      const card = cardSize(scene, L.portrait);
+      const m = scene.elephant ? elephantAt(ctx.box, L, Boolean(scene.closing), Boolean(L.portrait && !scene.closing && card)) : null;
+      return (
+        <svg width={L.W} height={L.H} style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none", filter: "blur(9px)" }}>
+          {scene.stage === "abacus" && !scene.closing && (
+            <ellipse cx={ctx.box.left + ctx.box.w / 2 + 14} cy={ctx.box.top + ctx.box.h + 16} rx={ctx.box.w * 0.54} ry={11} fill="#1E0C00" opacity={0.14} />
+          )}
+          {m && <ellipse cx={m.x} cy={m.y + 4} rx={pairHalf(2) * m.scale * 0.92} ry={17 * m.scale} fill="#1E0C00" opacity={0.34} />}
+        </svg>
+      );
     }}
     renderOver={(scene, ctx) => (
       <>
@@ -894,25 +960,6 @@ export const E11PirateIsland: React.FC = () => (
         )}
 
         {scene.closeBeat === "next" && <Twinkles frame={ctx.frame} W={ctx.layout.W} H={ctx.layout.H} />}
-        {/* THE ISLAND'S EDGE FRIENDS: a parrot (bottom-left) and a crab (far right) */}
-        {(() => {
-          const L = ctx.layout;
-          const p = ctx.p;
-          const e = scene.elephant;
-          const alive = p <= 3 || p >= 66 || e === "cheer";
-          const unsure = e === "stuck" || e === "idea";
-          const mood = pieceMood(alive, unsure);
-          return (
-            <svg width={L.W} height={L.H} style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
-              <Pieces mood={mood} frame={ctx.frame} fps={FPS} pieces={[
-                { kind: "parrot", x: 170, y: 890, scale: 0.9, show: !L.portrait && !scene.doing && !scene.sum },
-                { kind: "crab", x: 1850, y: 925, scale: 0.66, facing: -1, show: !L.portrait && !scene.closing },
-                { kind: "parrot", x: 120, y: 330, scale: 0.7, show: L.portrait, facing: 1 },
-              ]} />
-            </svg>
-          );
-        })()}
-
         {/* THE ELEPHANT */}
         {scene.elephant && (
           <svg
@@ -942,7 +989,7 @@ export const E11PirateIsland: React.FC = () => (
           const at = cardSlot(L, card.nat.w * card.scale, card.nat.h * card.scale);
           return (
             <div style={{ position: "absolute", left: at.x, top: at.y }}>
-              <BigFriendCards ghost dimFloor={0.72}
+              <BigFriendCards ghost skin3d dimFloor={0.72}
                 shown={scene.friends.shown}
                 active={scene.friends.active}
                 arriving={scene.friendsArriving}
@@ -966,7 +1013,7 @@ export const E11PirateIsland: React.FC = () => (
           const top = at.y;
           return (
             <div style={{ position: "absolute", left, top }}>
-              <BigFriendFormulaList
+              <BigFriendFormulaList skin3d
                 active={scene.formulas.active}
                 stagger={scene.formulas.stagger}
                 only={scene.formulas.only}
@@ -989,7 +1036,7 @@ export const E11PirateIsland: React.FC = () => (
           const step = Math.min(2, d.step + (d.marks ?? []).filter((m) => ctx.beatProgress >= m).length);
           return (
             <div style={{ position: "absolute", left: slot.x, top: slot.y }}>
-              <FormulaStrip n={d.n} step={step as 0 | 1 | 2} base={10} accent="#7A1F5C" scale={STRIP_S(L.portrait)} />
+              <FormulaStrip  skin3d n={d.n} step={step as 0 | 1 | 2} base={10} accent="#7A1F5C" scale={STRIP_S(L.portrait)} />
             </div>
           );
         })()}
@@ -1001,7 +1048,7 @@ export const E11PirateIsland: React.FC = () => (
           const prev = SUMS[ctx.p - 1];
           return (
             <div style={{ position: "absolute", left: at.x, top: at.y }}>
-              <ColumnSum
+              <ColumnSum skin3d
                 a={scene.sum.a}
                 b={scene.sum.b}
                 op={scene.sum.op}
@@ -1034,11 +1081,9 @@ export const E11PirateIsland: React.FC = () => (
                 fontFamily: KID_FONT,
                 fontWeight: 700,
                 fontSize: 76,
-                color: "#FFFFFF",
-                background: WORLDS[scene.world].accent,
-                borderRadius: 34,
-                padding: "6px 40px",
-                boxShadow: "0 8px 0 rgba(58,14,20,0.35)",
+                color: INK_3D,
+                ...boardStyle(20),
+                padding: "0 34px",
               }}
             >
               {ctx.settle > 0.85 ? valueAt(ctx.p) : valueAt(Math.max(0, ctx.p - 1))}
@@ -1057,9 +1102,7 @@ export const E11PirateIsland: React.FC = () => (
               textAlign: "center",
             }}
           >
-            <Card bg={WORLDS[scene.world].accent}>
-              <StickerText size={BIG_SIZE}>{scene.big}</StickerText>
-            </Card>
+            <div style={{ display: "inline-block", ...boardStyle(24), padding: "0 36px", fontFamily: KID_FONT, fontWeight: 700, fontSize: BIG_SIZE, color: INK_3D }}>{scene.big}</div>
           </div>
         )}
 
