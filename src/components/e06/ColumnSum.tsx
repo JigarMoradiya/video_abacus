@@ -20,7 +20,7 @@
 
 import React from "react";
 import { interpolate, interpolateColors } from "remotion";
-import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
+import { boardStyle, tileStyle, INK_3D, RED_3D, useSkin3d } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 
 export type SumStep = "none" | "first" | "second" | "answer";
@@ -74,7 +74,8 @@ export const ColumnSum: React.FC<{
   placeholderOpacity?: number;
   /** E11: a 3D wooden board with the lit row on a red tile */
   skin3d?: boolean;
-}> = ({ a, b, op, total, step, prevStep, activeRod, popIn, bg, progress, scale, flash, strongHighlight, placeholderOpacity = 0.5, skin3d }) => {
+}> = ({ a, b, op, total, step, prevStep, activeRod, popIn, bg, progress, scale, flash, strongHighlight, placeholderOpacity = 0.5, skin3d: ownSkin }) => {
+  const skin3d = useSkin3d(ownSkin);
   const pop = popIn
     ? interpolate(progress, [0, 0.18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : 1;

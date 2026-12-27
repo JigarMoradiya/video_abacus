@@ -59,7 +59,8 @@ import {
 } from "../components/e16/Cards";
 import { BigFriendCards, BIG_FRIENDS_NAT } from "../components/e11/BigFriendCards";
 import { ColumnSum, COL_NAT, type SumStep } from "../components/e06/ColumnSum";
-import { Card, StickerText } from "../components/Sticker";
+import { boardStyle, INK_3D } from "../components/Board";
+import { CanyonWorld } from "../components/Worlds3D";
 import { bob } from "../lib/motion";
 import { SceneStage, type SfxCue } from "../stage/SceneStage";
 import { firstPhraseWhere, wordFrameIn } from "../stage/clock";
@@ -855,6 +856,11 @@ export const E16FamilyMinus: React.FC = () => (
     guardOverlap
     arrowClearance
     palette={RIG_CANYON}
+    abacus3d
+    abacusSkin="worlds3d/abacus"
+    uiSkin3d
+    noBob
+    renderWorld={(_scene, { frame, layout }) => <CanyonWorld frame={frame} W={layout.W} H={layout.H} tall={layout.portrait} />}
     placeCard
     brandDark
     neatHands
@@ -1155,7 +1161,7 @@ export const E16FamilyMinus: React.FC = () => (
           {/* the live value, above the abacus during working stretches */}
           {scene.valueChip && !scene.big && !scene.headline && (
             <div style={{ position: "absolute", left: 0, top: 24, width: L.W, display: "flex", justifyContent: "center" }}>
-              <div style={{ fontFamily: KID_FONT, fontWeight: 700, fontSize: 76, color: "#FFFFFF", background: worldAccent, borderRadius: 34, padding: "6px 40px", boxShadow: "0 8px 0 rgba(8,50,64,0.4)" }}>
+              <div style={{ fontFamily: KID_FONT, fontWeight: 700, fontSize: 76, color: INK_3D, ...boardStyle(20), padding: "0 34px" }}>
                 {ctx.settle > 0.85 ? valueAt(p) : valueAt(Math.max(0, p - 1))}
               </div>
             </div>
@@ -1164,9 +1170,7 @@ export const E16FamilyMinus: React.FC = () => (
           {/* the big answer */}
           {scene.big && (
             <div style={{ position: "absolute", left: 0, top: BIG_TOP + bob(frame, FPS, 5, 3.4), width: L.W, textAlign: "center" }}>
-              <Card bg={worldAccent}>
-                <StickerText size={BIG_SIZE}>{scene.big}</StickerText>
-              </Card>
+              <div style={{ display: "inline-block", ...boardStyle(24), padding: "0 36px", fontFamily: KID_FONT, fontWeight: 700, fontSize: BIG_SIZE, color: INK_3D }}>{scene.big}</div>
             </div>
           )}
 

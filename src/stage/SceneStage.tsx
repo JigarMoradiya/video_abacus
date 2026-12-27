@@ -31,7 +31,7 @@ import { Chip } from "../components/Sticker";
 import { SegPanel, cardHeight, segsLines, segsWidth } from "../components/Tooltip";
 import { WORLDS, type RigPalette } from "../data/theme";
 import { KID_FONT } from "../lib/fonts";
-import { boardStyle } from "../components/Board";
+import { boardStyle, Skin3dContext } from "../components/Board";
 import { World } from "../components/World";
 import { BEAD_H, FPS, HEAVEN_H, PLACE_COLORS, ROD_PITCH } from "../data/tokens";
 import { bob, pulse } from "../lib/motion";
@@ -870,11 +870,13 @@ export const SceneStage = <S extends Scene>({
     });
 
   return (
+    <Skin3dContext.Provider value={Boolean(uiSkin3d)}>
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
-      <div style={{ position: "absolute", inset: 0, filter: scene.worldCalm ? `saturate(${1 - 0.55 * scene.worldCalm})` : undefined }}>
+      <div style={{ position: "absolute", inset: 0, filter: scene.worldCalm && !renderWorld ? `saturate(${1 - 0.55 * scene.worldCalm})` : undefined }}>
         {renderWorld ? renderWorld(scene, { frame, p, phraseStart, layout: L }) : <World kind={scene.world} />}
       </div>
-      {scene.worldCalm ? (
+      {/* a rendered 3D world keeps its own colour: the flat worlds' calming haze only greyed it */}
+      {scene.worldCalm && !renderWorld ? (
         <AbsoluteFill style={{ background: scene.worldCalmTint ?? "rgba(10,70,90,0.5)", opacity: scene.worldCalm * 0.55 }} />
       ) : null}
       {scene.worldWash !== undefined && (
@@ -1406,5 +1408,6 @@ export const SceneStage = <S extends Scene>({
       {/* A wrong path here renders SILENT with no error — check every rename. */}
       <Audio src={staticFile(narration)} />
     </AbsoluteFill>
+    </Skin3dContext.Provider>
   );
 };

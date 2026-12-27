@@ -18,7 +18,7 @@
 import React from "react";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 import { Easing, interpolate, interpolateColors } from "remotion";
-import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
+import { boardStyle, tileStyle, INK_3D, RED_3D, useSkin3d } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 
 /** The container is set to this size, so the guard box and the artwork are the same box —
@@ -58,7 +58,8 @@ export const BigFriendCards: React.FC<{
    *  word regardless of where in the phrase that word falls. */
   flash?: { pair: number; side: 0 | 1; k: number };
   skin3d?: boolean;
-}> = ({ shown, active, arriving = false, prevActive, accent, progress, scale = 1, flash, dimFloor = 0.34, ghost = false, skin3d }) => {
+}> = ({ shown, active, arriving = false, prevActive, accent, progress, scale = 1, flash, dimFloor = 0.34, ghost = false, skin3d: ownSkin }) => {
+  const skin3d = useSkin3d(ownSkin);
   const arrive = arriving
     ? interpolate(progress, [0, 0.3], [0, 1], {
         extrapolateLeft: "clamp",

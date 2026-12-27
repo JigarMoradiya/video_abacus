@@ -14,6 +14,7 @@ import React from "react";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 import { interpolate } from "remotion";
 import { KID_FONT } from "../../lib/fonts";
+import { boardStyle, useSkin3d } from "../Board";
 
 export const WHY_NAT = { w: 600, h: 250 };
 
@@ -70,16 +71,16 @@ export const WhyCard: React.FC<{
 
   const guardRef = React.useRef<HTMLDivElement>(null);
   useOverflowGuard(guardRef, "WHY", 6);
+  const skin3d = useSkin3d();
   return (
     <div ref={guardRef}
       style={{
         width: WHY_NAT.w * scale,
         height: WHY_NAT.h * scale,
         boxSizing: "border-box",
-        background: "rgba(255,255,255,0.97)",
-        borderRadius: 30 * scale,
-        padding: `${16 * scale}px ${18 * scale}px`,
-        boxShadow: `0 ${9 * scale}px 0 rgba(26,12,31,0.3)`,
+        ...(skin3d
+          ? { ...boardStyle(16 * scale), padding: `${9 * scale}px ${4 * scale}px` }
+          : { background: "rgba(255,255,255,0.97)", borderRadius: 30 * scale, padding: `${16 * scale}px ${18 * scale}px`, boxShadow: `0 ${9 * scale}px 0 rgba(26,12,31,0.3)` }),
         fontFamily: KID_FONT,
         display: "flex",
         flexDirection: "column",

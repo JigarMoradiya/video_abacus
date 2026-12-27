@@ -311,13 +311,14 @@ export const THUMBS: Record<string, ThumbSpec> = {
     sub: "all 9 formulas!",
     formula: "+1 = −9 +10",
     formulaTitle: "BIG FRIEND",
-    subtitleInk: "#7A2F0A",
+    subtitleInk: "#1F4A12",
     // the episode's own jungle — canopy, godrays, butterflies — no fixed prop to collide with text
     world: "farmB",
     palette: BB_RIGS.farm,
     rods: [9, 0, 0, 0, 0],
     rodCount: 5,
-    ink: "#FFF8E8",
+    ink: "#A33A06",
+    bg3d: "worlds3d/farm_A",
     band: "#FF7A3D",
     buddies: { cast: ["little", "big"], costume: "farmer", props: { little: "binoculars" }, piece: "pig" },
   },
@@ -331,7 +332,7 @@ export const THUMBS: Record<string, ThumbSpec> = {
     sub: "all 9 formulas!",
     formula: "−1 = +9 −10",
     formulaTitle: "BIG FRIEND",
-    subtitleInk: "#7A3A0A",
+    subtitleInk: "#0B2A55",
     // the episode's own autumn park, at its "your turn" quiz beat — warm and legible, no fixed
     // prop in this particular world to collide with the text column
     world: "trainB",
@@ -343,7 +344,8 @@ export const THUMBS: Record<string, ThumbSpec> = {
     // up to", so the busier board is doing more of the work.
     rods: [3, 1, 0, 0, 0],
     rodCount: 5,
-    ink: "#FFF6E8",
+    ink: "#A30D33",
+    bg3d: "worlds3d/train_A",
     band: "#D9791E",
     buddies: { cast: ["little", "big"], costume: "conductor", props: { little: "binoculars" }, piece: "engine" },
   },
@@ -360,7 +362,9 @@ export const THUMBS: Record<string, ThumbSpec> = {
     palette: BB_RIGS.fair,
     rods: [4, 0, 0, 0, 0],
     rodCount: 5,
-    ink: "#C6FF3D",
+    ink: "#FFE14D",
+    subtitleInk: "#FFFFFF",
+    bg3d: "worlds3d/fair_A",
     band: "#FF3DA6",
     buddies: { cast: ["little", "big"], costume: "ticket", props: { little: "binoculars" }, piece: "bear" },
     // E10's own recall-game precedent: the wheel is the more honest "what is this video" image
@@ -375,12 +379,13 @@ export const THUMBS: Record<string, ThumbSpec> = {
     sub: "big friend + small friend",
     formula: "+6 = +1 −5 +10",
     formulaTitle: "FAMILY",
-    subtitleInk: "#0B5560",
+    subtitleInk: "#7A1F5C",
     world: "covereef",
     palette: RIG_COVE,
     rods: [7, 0, 0, 0, 0],
     rodCount: 5,
-    ink: "#FFF6E0",
+    ink: "#063A66",
+    bg3d: "worlds3d/cove_A",
     band: "#E85A3C",
     buddies: { cast: ["little", "middle", "big"], props: { little: "binoculars" } },
   },
@@ -392,12 +397,13 @@ export const THUMBS: Record<string, ThumbSpec> = {
     sub: "taking away",
     formula: "−6 = −1 +5 −10",
     formulaTitle: "FAMILY",
-    subtitleInk: "#4A1F2A",
+    subtitleInk: "#1E2E5A",
     world: "canyonA",
     palette: BB_RIGS.canyon,
     rods: [1, 1, 0, 0, 0],
     rodCount: 5,
-    ink: "#FFF6E0",
+    ink: "#8E1F10",
+    bg3d: "worlds3d/canyon_A",
     band: "#7A3A2A",
     buddies: { cast: ["little", "middle", "big"], props: { little: "binoculars" } },
   },
@@ -532,7 +538,7 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
           fontSize: hookSize,
           lineHeight: 0.94,
           color: spec.ink,
-          ...(spec.bg3d ? { WebkitTextStroke: `${14 * s}px #FFFFFF`, paintOrder: "stroke fill" } : null),
+          ...(spec.bg3d ? { WebkitTextStroke: `${14 * s}px ${isLightInk(spec.ink) ? "#12082E" : "#FFFFFF"}`, paintOrder: "stroke fill" } : null),
           textAlign: "center",
           whiteSpace: wraps && !isExpression ? "normal" : "nowrap",
           textWrap: "balance",
@@ -560,7 +566,7 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
             margin: portrait ? "-24px 0" : 0,
             fontSize: (portrait ? 92 : 62) * s,
             color: spec.subtitleInk ?? spec.ink,
-            ...(spec.bg3d ? { WebkitTextStroke: `${10 * s}px #FFFFFF`, paintOrder: "stroke fill" } : null),
+            ...(spec.bg3d ? { WebkitTextStroke: `${10 * s}px ${isLightInk(spec.subtitleInk ?? spec.ink) ? "#12082E" : "#FFFFFF"}`, paintOrder: "stroke fill" } : null),
             textAlign: "center",
             opacity: spec.subtitleInk ? 1 : 0.85,
           }}
@@ -677,6 +683,7 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
       {/* a white scrim under the text half, so the hook survives a busy world */}
       <AbsoluteFill
         style={{
+          display: spec.bg3d && isLightInk(spec.ink) ? "none" : undefined,
           background: portrait
             ? "linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 42%)"
             : "linear-gradient(90deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 55%)",
@@ -721,7 +728,7 @@ export const Thumbnail: React.FC<{ spec: ThumbSpec; portrait?: boolean }> = ({
             return (
               <>
                 {d && <Dino kind={d} x={portrait ? (spec.formula ? 330 : 200) : 720} y={portrait ? (spec.formula ? 1790 : 1770) : 700} scale={portrait ? (spec.formula ? 1.2 : 1.45) : 0.7} mood="cheer" frame={4} fps={30} facing={1} seed={2} hatch={1} />}
-                {spec.buddies!.piece && <Critter kind={spec.buddies!.piece} x={portrait ? (spec.formula && spec.buddies!.piece !== "cloudy" ? 300 : 200) : 720} y={portrait ? (spec.formula && spec.buddies!.piece !== "cloudy" ? 1795 : 1770) : 700} scale={portrait ? (spec.formula && spec.buddies!.piece !== "cloudy" ? 1.0 : 1.3) : 0.75} mood="cheer" frame={4} fps={30} facing={1} seed={2} />}
+                {spec.buddies!.piece && !spec.bg3d && <Critter kind={spec.buddies!.piece} x={portrait ? (spec.formula && spec.buddies!.piece !== "cloudy" ? 300 : 200) : 720} y={portrait ? (spec.formula && spec.buddies!.piece !== "cloudy" ? 1795 : 1770) : 700} scale={portrait ? (spec.formula && spec.buddies!.piece !== "cloudy" ? 1.0 : 1.3) : 0.75} mood="cheer" frame={4} fps={30} facing={1} seed={2} />}
                 {roles.map((r, i) => (
                   <Otter key={r} x={cx + (i - (n - 1) / 2) * gap * sc} y={y} scale={sc} role={r} mood="present" costume={spec.buddies!.costume} prop={spec.buddies!.props?.[r]} progress={1} frame={4} fps={30} phase={i * 0.7} famScale={sc} tag />
                 ))}

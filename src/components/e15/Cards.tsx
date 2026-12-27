@@ -20,6 +20,7 @@ import React from "react";
 import { interpolate } from "remotion";
 import { KID_FONT } from "../../lib/fonts";
 import { INK, PART_COLOURS } from "../cast/Otter";
+import { boardStyle, useSkin3d } from "../Board";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 
 export const ACCENT = "#0B6B7D";
@@ -33,6 +34,7 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const Shell: React.FC<{ w: number; h: number; scale: number; title: string; titleColour?: string; children: React.ReactNode }> = ({ w, h, scale, title, titleColour = ACCENT, children }) => {
   const ref = React.useRef<HTMLDivElement>(null);
   useOverflowGuard(ref, title, 7 * scale + 4);
+  const skin3d = useSkin3d();
   return (
   <div ref={ref} style={{ width: w * scale, height: h * scale, position: "relative", fontFamily: KID_FONT }}>
     <div
@@ -40,11 +42,10 @@ export const Shell: React.FC<{ w: number; h: number; scale: number; title: strin
       style={{
         position: "absolute",
         inset: 0,
-        borderRadius: 34 * scale,
-        background: "rgba(255,255,255,0.97)",
-        border: `${7 * scale}px solid ${titleColour}`,
         boxSizing: "border-box",
-        boxShadow: `0 ${10 * scale}px 0 ${SHADOW}`,
+        ...(skin3d
+          ? boardStyle(18 * scale)
+          : { borderRadius: 34 * scale, background: "rgba(255,255,255,0.97)", border: `${7 * scale}px solid ${titleColour}`, boxShadow: `0 ${10 * scale}px 0 ${SHADOW}` }),
       }}
     />
     <div

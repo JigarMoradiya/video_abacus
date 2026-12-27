@@ -4,7 +4,7 @@
 // Same card look as FormulaList's single strip, so a child sees one formula design the whole episode.
 
 import React from "react";
-import { boardStyle, tileStyle, INK_3D, RED_3D } from "../Board";
+import { boardStyle, tileStyle, INK_3D, RED_3D, useSkin3d } from "../Board";
 import { KID_FONT } from "../../lib/fonts";
 import { useOverflowGuard } from "../../lib/overflowGuard";
 
@@ -25,7 +25,8 @@ export const FormulaStrip: React.FC<{
   /** 5 = small friends (E07-E10), 10 = big friends (E11-E15): the friend is (base − n) and the carry/borrow is ±base */
   base?: 5 | 10;
   skin3d?: boolean;
-}> = ({ n, step, accent, scale = 1, title, mode = "add", base = 5, skin3d }) => {
+}> = ({ n, step, accent, scale = 1, title, mode = "add", base = 5, skin3d: ownSkin }) => {
+  const skin3d = useSkin3d(ownSkin);
   const ttl = title ?? (base === 10 ? "BIG FRIEND" : "SMALL FRIEND");
   const ref = React.useRef<HTMLDivElement>(null);
   useOverflowGuard(ref, "STRIP", 4);

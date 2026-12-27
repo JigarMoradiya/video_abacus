@@ -29,12 +29,14 @@
 
 import React from "react";
 import { interpolate } from "remotion";
+import { boardStyle, INK_3D } from "../components/Board";
+import { FarmWorld } from "../components/Worlds3D";
 import phrasesJson from "../data/e12.phrases.json";
 import { makeTrack, sec, type TPhrase } from "../lib/timing";
 import { NextUpCard, SubscribeCard } from "../components/Outro";
 import { StoreFlow, DownloadCta } from "../components/AppShowcase";
 import { Twinkles, castFit } from "../components/cast";
-import { CastGroup, Pieces, pieceMood, castRect, pairHalf, CAST_BOX, OT_K } from "../components/cast";
+import { CastGroup, castRect, pairHalf, CAST_BOX, OT_K } from "../components/cast";
 import type { OtterMood } from "../components/cast";
 type ToucanMood = "perch" | "wave" | "think" | "worry" | "point" | "cheer" | "highfive";
 const MOOD: Record<ToucanMood, OtterMood> = { perch: "float", wave: "wave", think: "think", worry: "worry", point: "point", cheer: "cheer", highfive: "present" };
@@ -49,7 +51,6 @@ import {
 } from "../components/e11/BigFriendFormulaList";
 import { ColumnSum, COL_NAT, type SumStep } from "../components/e06/ColumnSum";
 import { FormulaStrip, STRIP_NAT } from "../components/e07/FormulaStrip";
-import { Card, StickerText } from "../components/Sticker";
 import { bob } from "../lib/motion";
 import { SceneStage, type SfxCue } from "../stage/SceneStage";
 import { firstPhraseWhere, wordFrameIn } from "../stage/clock";
@@ -1045,6 +1046,11 @@ export const E12FarmMarket: React.FC = () => (
     guardOverlap
     arrowClearance
     palette={RIG_FARM}
+    abacus3d
+    abacusSkin="worlds3d/abacus"
+    uiSkin3d
+    noBob
+    renderWorld={(_scene, { frame, layout }) => <FarmWorld frame={frame} W={layout.W} H={layout.H} tall={layout.portrait} />}
     placeCard
     brandDark
     neatHands
@@ -1219,25 +1225,6 @@ export const E12FarmMarket: React.FC = () => (
         )}
 
         {scene.closeBeat === "next" && <Twinkles frame={ctx.frame} W={ctx.layout.W} H={ctx.layout.H} />}
-        {/* THE FARM'S EDGE FRIENDS: a pig (bottom-left) and a chick (far right) */}
-        {(() => {
-          const L = ctx.layout;
-          const p = ctx.p;
-          const t = scene.toucan;
-          const alive = p <= 3 || p >= 122 || t === "cheer" || t === "highfive";
-          const unsure = t === "worry" || t === "think";
-          const mood = pieceMood(alive, unsure);
-          return (
-            <svg width={L.W} height={L.H} style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
-              <Pieces mood={mood} frame={ctx.frame} fps={FPS} pieces={[
-                { kind: "pig", x: 190, y: 905, scale: 0.9, show: !L.portrait && !scene.doing && !scene.sum },
-                { kind: "chick", x: 1850, y: 915, scale: 0.7, facing: -1, show: !L.portrait && !scene.closing },
-                { kind: "chick", x: 130, y: 300, scale: 0.8, show: L.portrait },
-              ]} />
-            </svg>
-          );
-        })()}
-
         {/* THE TWO TOUCANS */}
         {toucansOn(scene, ctx.layout.portrait) && (
           <svg
@@ -1283,7 +1270,7 @@ export const E12FarmMarket: React.FC = () => (
           }
           return (
             <div style={{ position: "absolute", left: at.x, top: at.y }}>
-              <BigFriendCards ghost dimFloor={0.72}
+              <BigFriendCards ghost skin3d dimFloor={0.72}
                 shown={scene.friends.shown}
                 active={scene.friends.active}
                 arriving={scene.friendsArriving}
@@ -1306,7 +1293,7 @@ export const E12FarmMarket: React.FC = () => (
           const top = at.y;
           return (
             <div style={{ position: "absolute", left, top }}>
-              <BigFriendFormulaList
+              <BigFriendFormulaList skin3d
                 active={scene.formulas.active}
                 stagger={scene.formulas.stagger}
                 all={scene.formulas.all}
@@ -1329,7 +1316,7 @@ export const E12FarmMarket: React.FC = () => (
           const step = Math.min(2, d.step + (d.marks ?? []).filter((m) => ctx.beatProgress >= m).length);
           return (
             <div style={{ position: "absolute", left: slot.x, top: slot.y }}>
-              <FormulaStrip n={d.n} step={step as 0 | 1 | 2} base={10} accent="#7A1F5C" scale={STRIP_S(L.portrait)} />
+              <FormulaStrip skin3d n={d.n} step={step as 0 | 1 | 2} base={10} accent="#7A1F5C" scale={STRIP_S(L.portrait)} />
             </div>
           );
         })()}
@@ -1341,7 +1328,7 @@ export const E12FarmMarket: React.FC = () => (
           const dimmed = coexist(scene, L.portrait);
           return (
             <div style={{ position: "absolute", left: at.x, top: at.y, ...(dimmed ? DIM_CARD : {}) }}>
-              <ColumnSum
+              <ColumnSum skin3d
                 a={scene.sum.a}
                 b={scene.sum.b}
                 op={scene.sum.op}
@@ -1376,11 +1363,9 @@ export const E12FarmMarket: React.FC = () => (
                 fontFamily: KID_FONT,
                 fontWeight: 700,
                 fontSize: 76,
-                color: "#FFFFFF",
-                background: WORLDS[scene.world].accent,
-                borderRadius: 34,
-                padding: "6px 40px",
-                boxShadow: "0 8px 0 rgba(20,40,20,0.35)",
+                color: INK_3D,
+                ...boardStyle(20),
+                padding: "0 34px",
               }}
             >
               {ctx.settle > 0.85 ? valueAt(ctx.p) : valueAt(Math.max(0, ctx.p - 1))}
@@ -1399,9 +1384,7 @@ export const E12FarmMarket: React.FC = () => (
               textAlign: "center",
             }}
           >
-            <Card bg={WORLDS[scene.world].accent}>
-              <StickerText size={BIG_SIZE}>{scene.big}</StickerText>
-            </Card>
+            <div style={{ display: "inline-block", ...boardStyle(24), padding: "0 36px", fontFamily: KID_FONT, fontWeight: 700, fontSize: BIG_SIZE, color: INK_3D }}>{scene.big}</div>
           </div>
         )}
 

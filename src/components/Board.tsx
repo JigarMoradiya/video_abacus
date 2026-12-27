@@ -36,4 +36,11 @@ export const tileStyle = (kind: "red" | "wood", edge: number): React.CSSProperti
 });
 
 export const INK_3D = "#4A2408";
+
+/** true inside a stage drawn with the 3D UI kit: cards pick up the wooden boards without a prop on every call */
+export const Skin3dContext = React.createContext(false);
+export const useSkin3d = (own?: boolean) => {
+  const stage = React.useContext(Skin3dContext);
+  return own ?? stage;
+};
 export const RED_3D = "#8E1030";

@@ -38,7 +38,7 @@ import { makeTrack, sec, type TPhrase } from "../lib/timing";
 import { NextUpCard, SubscribeCard } from "../components/Outro";
 import { StoreFlow, DownloadCta } from "../components/AppShowcase";
 import { Twinkles, castFit } from "../components/cast";
-import { CastGroup, Pieces, pieceMood, castRect, pairHalf, CAST_BOX, OT_K, PAIR_GAP as CAST_GAP } from "../components/cast";
+import { CastGroup, castRect, pairHalf, CAST_BOX, OT_K, PAIR_GAP as CAST_GAP } from "../components/cast";
 import { Otter } from "../components/cast";
 import type { OtterMood } from "../components/cast";
 type HedgehogMood = "sit" | "wave" | "think" | "curl" | "point" | "cheer" | "buzz";
@@ -53,7 +53,8 @@ import {
 } from "../components/e11/BigFriendFormulaList";
 import { ColumnSum, COL_NAT, type SumStep } from "../components/e06/ColumnSum";
 import { FormulaStrip, STRIP_NAT } from "../components/e07/FormulaStrip";
-import { Card, StickerText } from "../components/Sticker";
+import { boardStyle, INK_3D } from "../components/Board";
+import { FairWorld } from "../components/Worlds3D";
 import { bob } from "../lib/motion";
 import { SceneStage, type SfxCue } from "../stage/SceneStage";
 import { firstPhraseWhere, wordFrameIn } from "../stage/clock";
@@ -1004,6 +1005,11 @@ export const E14StarlightFunfair: React.FC = () => (
     guardOverlap
     arrowClearance
     palette={RIG_FAIR}
+    abacus3d
+    abacusSkin="worlds3d/abacus"
+    uiSkin3d
+    noBob
+    renderWorld={(_scene, { frame, layout }) => <FairWorld frame={frame} W={layout.W} H={layout.H} tall={layout.portrait} />}
     placeCard
     brandDark
     neatHands
@@ -1181,25 +1187,6 @@ export const E14StarlightFunfair: React.FC = () => (
         })()}
 
         {scene.closeBeat === "next" && <Twinkles frame={ctx.frame} W={ctx.layout.W} H={ctx.layout.H} />}
-        {/* THE FUNFAIR'S EDGE FRIENDS: Pip the host (left), a teddy (far right) and a balloon (top-left) */}
-        {(() => {
-          const L = ctx.layout;
-          const p = ctx.p;
-          const h = scene.hedgehogs;
-          const bothCheer = Boolean(h && h.left === "cheer" && h.right === "cheer");
-          const alive = p <= 6 || p >= 90 || bothCheer;
-          const unsure = Boolean(h && (h.left === "curl" || h.right === "curl" || h.left === "think" || h.right === "think"));
-          const mood = pieceMood(alive, unsure);
-          const hostMood: OtterMood = bothCheer ? "cheer" : h && (h.left === "buzz" || h.right === "buzz") ? "point" : unsure ? "think" : "present";
-          return (
-            <svg width={L.W} height={L.H} style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
-              <Pieces mood={mood} frame={ctx.frame} fps={FPS} pieces={[
-                { kind: "bear", x: 190, y: 905, scale: 1.2, show: !L.portrait && !scene.sum },
-                { kind: "balloon", x: 170 + Math.sin(ctx.frame / FPS * 0.5) * 40, y: 262, scale: 0.7, show: !L.portrait },
-              ]} />
-            </svg>
-          );
-        })()}
 
         {/* THE HEDGEHOGS */}
         {scene.hedgehogs && !scene.showcase && (
@@ -1399,11 +1386,7 @@ export const E14StarlightFunfair: React.FC = () => (
                 fontFamily: KID_FONT,
                 fontWeight: 700,
                 fontSize: 68,
-                color: "#160C2E",
-                background: WORLDS[scene.world].accent,
-                borderRadius: 34,
-                padding: "6px 40px",
-                boxShadow: "0 8px 0 rgba(20,20,40,0.35)",
+                color: INK_3D, ...boardStyle(20), padding: "0 34px"
               }}
             >
               {ctx.settle > 0.85 ? valueAt(ctx.p) : valueAt(Math.max(0, ctx.p - 1))}
@@ -1414,9 +1397,7 @@ export const E14StarlightFunfair: React.FC = () => (
         {/* the big answer */}
         {scene.big && (
           <div style={{ position: "absolute", left: 0, top: BIG_TOP + bob(ctx.frame, FPS, 5, 3.4), width: ctx.layout.W, textAlign: "center" }}>
-            <Card bg={WORLDS[scene.world].accent}>
-              <StickerText size={BIG_SIZE}>{scene.big}</StickerText>
-            </Card>
+            <div style={{ display: "inline-block", ...boardStyle(24), padding: "0 36px", fontFamily: KID_FONT, fontWeight: 700, fontSize: BIG_SIZE, color: INK_3D }}>{scene.big}</div>
           </div>
         )}
 

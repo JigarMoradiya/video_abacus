@@ -31,7 +31,7 @@ import { makeTrack, sec, type TPhrase } from "../lib/timing";
 import { NextUpCard, SubscribeCard } from "../components/Outro";
 import { StoreFlow, DownloadCta } from "../components/AppShowcase";
 import { Twinkles, castFit } from "../components/cast";
-import { CastGroup, Pieces, pieceMood, castRect, pairHalf, CAST_BOX, OT_K } from "../components/cast";
+import { CastGroup, castRect, pairHalf, CAST_BOX, OT_K } from "../components/cast";
 import type { OtterMood } from "../components/cast";
 type SquirrelMood = "sit" | "wave" | "think" | "worry" | "point" | "cheer" | "give";
 const MOOD: Record<SquirrelMood, OtterMood> = { sit: "float", wave: "wave", think: "think", worry: "worry", point: "point", cheer: "cheer", give: "present" };
@@ -47,7 +47,8 @@ import {
   BIG_FRIEND_TAKE_ALL,
 } from "../components/e11/BigFriendFormulaList";
 import { ColumnSum, COL_NAT, type SumStep } from "../components/e06/ColumnSum";
-import { Card, StickerText } from "../components/Sticker";
+import { boardStyle, INK_3D } from "../components/Board";
+import { TrainWorld } from "../components/Worlds3D";
 import { bob } from "../lib/motion";
 import { SceneStage, type SfxCue } from "../stage/SceneStage";
 import { firstPhraseWhere, wordFrameIn } from "../stage/clock";
@@ -1069,6 +1070,11 @@ export const E13TrainValley: React.FC = () => (
     guardOverlap
     arrowClearance
     palette={RIG_TRAIN}
+    abacus3d
+    abacusSkin="worlds3d/abacus"
+    uiSkin3d
+    noBob
+    renderWorld={(_scene, { frame, layout }) => <TrainWorld frame={frame} W={layout.W} H={layout.H} tall={layout.portrait} />}
     placeCard
     brandDark
     neatHands
@@ -1238,24 +1244,6 @@ export const E13TrainValley: React.FC = () => (
         )}
 
         {scene.closeBeat === "next" && <Twinkles frame={ctx.frame} W={ctx.layout.W} H={ctx.layout.H} />}
-        {/* THE VALLEY'S EDGE FRIENDS: a toy engine with a carriage (bottom-left) and a second carriage far right */}
-        {(() => {
-          const L = ctx.layout;
-          const p = ctx.p;
-          const t = scene.squirrel;
-          const alive = p <= 3 || p >= 106 || t === "cheer" || t === "give";
-          const unsure = t === "worry" || t === "think";
-          const mood = pieceMood(alive, unsure);
-          return (
-            <svg width={L.W} height={L.H} style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
-              <Pieces mood={mood} frame={ctx.frame} fps={FPS} pieces={[
-                { kind: "engine", x: 200, y: 905, scale: 0.9, facing: 1, show: !L.portrait && !scene.doing && !scene.sum },
-                { kind: "carriage", x: 1850, y: 905, scale: 0.7, show: !L.portrait && !scene.closing },
-                { kind: "engine", x: 150, y: 300, scale: 0.55, show: L.portrait },
-              ]} />
-            </svg>
-          );
-        })()}
 
         {/* THE TWO SQUIRRELS */}
         {toucansOn(scene, ctx.layout.portrait) && (
@@ -1428,11 +1416,7 @@ export const E13TrainValley: React.FC = () => (
                 fontFamily: KID_FONT,
                 fontWeight: 700,
                 fontSize: 76,
-                color: "#FFFFFF",
-                background: WORLDS[scene.world].accent,
-                borderRadius: 34,
-                padding: "6px 40px",
-                boxShadow: "0 8px 0 rgba(20,40,20,0.35)",
+                color: INK_3D, ...boardStyle(20), padding: "0 34px"
               }}
             >
               {ctx.settle > 0.85 ? valueAt(ctx.p) : valueAt(Math.max(0, ctx.p - 1))}
@@ -1451,9 +1435,7 @@ export const E13TrainValley: React.FC = () => (
               textAlign: "center",
             }}
           >
-            <Card bg={WORLDS[scene.world].accent}>
-              <StickerText size={BIG_SIZE}>{scene.big}</StickerText>
-            </Card>
+            <div style={{ display: "inline-block", ...boardStyle(24), padding: "0 36px", fontFamily: KID_FONT, fontWeight: 700, fontSize: BIG_SIZE, color: INK_3D }}>{scene.big}</div>
           </div>
         )}
 
